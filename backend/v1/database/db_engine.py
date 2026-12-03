@@ -363,7 +363,7 @@ class DBStorage:
         return function_response(True)
 
     @safe_db_operation
-    async def get_recommended_listings(self, user_id, buyer_recommendation_settings: Dict) -> List[Any]:
+    async def get_recommended_listings(self, user_id, buyer_recommendation_settings: Dict):
         """Return latest listings for recommendations."""
 
         # use the dictionary provided to get listings which suit the buyers settings
@@ -770,7 +770,7 @@ class DBStorage:
             return function_response(False)
 
         if user.get("image_key"):
-            user["image_url"] = await uploader.create_url(user.get("image_key"))
+            user["image_url"] = uploader.create_url(user.get("image_key"))
         return function_response(True, user)
 
     @safe_db_operation
