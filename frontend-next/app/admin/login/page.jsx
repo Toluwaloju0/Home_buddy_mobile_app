@@ -51,7 +51,9 @@ export default function AdminLoginPage() {
 
         <form onSubmit={handleLogin} className="login-form">
           <input
-            type="email"
+            type="text"
+            inputMode="email"
+            autoComplete="username"
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
