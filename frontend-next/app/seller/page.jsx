@@ -142,7 +142,7 @@ export default function SellerPage() {
 
   return (
     <main className="page-shell seller-page-shell">
-      <TawkChat tawkUri={process.env.NEXT_PUBLIC_TAWK_URI} />
+      <TawkChat tawkUri={process.env.TAWK_URI} />
       <SellerHeader user={user} loadingUser={loadingUser} />
 
       {!loadingSellerProfile && !hasSellerProfile && (

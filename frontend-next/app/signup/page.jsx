@@ -189,7 +189,7 @@ function SignupContent() {
 
   return (
     <main className="login-page">
-      <TawkChat tawkUri={process.env.NEXT_PUBLIC_TAWK_URI} />
+      <TawkChat tawkUri={process.env.TAWK_URI} />
       <div className="login-card">
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
           <img src="/logo.png" alt="Home Buddy Connect Limited logo" style={{ height: 56 }} />

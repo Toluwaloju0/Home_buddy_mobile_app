@@ -336,7 +336,7 @@ export default function BuyerPage() {
 
   return (
     <main className="dashboard-page buyer-dashboard-page">
-      <TawkChat tawkUri={process.env.NEXT_PUBLIC_TAWK_URI} />
+      <TawkChat tawkUri={process.env.TAWK_URI} />
       <BuyerHeader user={user} loadingUser={loadingUser} tagline="Buyer dashboard" />
 
       {!loadingBuyerProfile && !hasBuyerProfile && (
