@@ -53,14 +53,6 @@ const fileFields = [
     type: 'video',
     helper: 'Accepted with or without an image',
   },
-  {
-    key: 'proof_of_ownership',
-    label: 'Proof of ownership',
-    accept: 'image/jpeg,image/png,image/jpg,image/webp,application/pdf',
-    type: 'document',
-    helper: 'Required image or PDF',
-    required: true,
-  },
 ];
 
 function openDraftDb() {
@@ -300,10 +292,8 @@ export default function LandListingPage() {
     const field = fileFields.find((item) => item.key === fieldKey);
     const isImage = field?.type === 'image';
     const isVideo = field?.type === 'video';
-    const isDocument = field?.type === 'document';
     const allowedImage = file.type?.startsWith('image/');
     const allowedVideo = file.type === 'video/mp4' || file.type === 'video/webm' || file.type?.startsWith('video/');
-    const allowedDocument = file.type?.startsWith('image/') || file.type === 'application/pdf';
 
     if (isImage && !allowedImage) {
       setFeedback({ type: 'error', text: 'Land image must be an image file.' });
@@ -315,13 +305,8 @@ export default function LandListingPage() {
       return;
     }
 
-    if (isDocument && !allowedDocument) {
-      setFeedback({ type: 'error', text: 'Proof of ownership must be an image or PDF file.' });
-      return;
-    }
-
     if (!isVideo && file.size > MAX_IMAGE_BYTES) {
-      setFeedback({ type: 'error', text: 'Images and documents must not exceed 5MB.' });
+      setFeedback({ type: 'error', text: 'Images must not exceed 5MB.' });
       return;
     }
 
@@ -385,9 +370,6 @@ export default function LandListingPage() {
     if (stepIndex === 2) {
       if (!files.land_image?.file && !files.land_video?.file) {
         return 'Upload at least one land image or land video.';
-      }
-      if (!files.proof_of_ownership?.file) {
-        return 'Proof of ownership is required.';
       }
     }
 
@@ -652,14 +634,10 @@ export default function LandListingPage() {
           {activeStepKey === 'media' ? (
             <>
               <div className="settings-section-title">
-                <h2>Land media and ownership</h2>
-                <span>Upload an image or video of the land, plus proof of ownership.</span>
+                <h2>Land media</h2>
               </div>
               <div className="shop-media-rule">
-                At least one land image or video is required. Proof of ownership is also required.
-              </div>
-              <div className="shop-media-rule">
-                Media uploaded here for ownership verification will only be seen by admins for verification purposes.
+                At least one land image or video is required.
               </div>
               <div className="media-grid shop-upload-grid">
                 {fileFields.map(renderFileCard)}

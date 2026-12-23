@@ -292,7 +292,7 @@ export default function PropertyDetailPage() {
                         <UserAvatar src={listing.seller.image_url || ''} name={sellerName} size="lg" />
                         <div>
                           <h3>{sellerName}</h3>
-                          <p>{listing.seller.is_verified ? 'Verified seller' : 'Seller'}</p>
+                          <p>Seller</p>
                         </div>
                       </div>
                       <div className="seller-card-details">

@@ -383,7 +383,7 @@ class DBStorage:
         if buyer_recommendation_settings["property_type"].lower() not in ["land", "shop"]:
             filter["other_amenities"] = {"$all": buyer_recommendation_settings.get("amenities") if buyer_recommendation_settings.get("amenities") else []}
 
-        properties_list = await self.__listings.find(filter, {"verification_media": 0}).to_list()
+        properties_list = await self.__listings.find(filter).to_list()
 
         # delete a filter specification and try the query again
         while len(properties_list) <= 10:
@@ -487,23 +487,11 @@ class DBStorage:
             data: a dictionary containing the image key, the type of file in the key and the result of the ai scan
         """
 
-        # check if the provided image belongs to the verification list so that verification images are saved differently
-        if media_name in [
-            "tax_clearance_certificate",
-            "structural_integrity_report", "occupancy_permit",
-            "proof_of_ownership"
-        ] or media_name.startswith("estate_dues"):
-            await self.__listings.update_one({"_id": ObjectId(listing_id)}, {
-                "$push": {
-                    "verification_media": {media_name: data}
-                }
-            })
-        else:
-            await self.__listings.update_one({"_id": ObjectId(listing_id)}, {
-                "$push": {
-                    "listing_media": {media_name: data}
-                }
-            })
+        await self.__listings.update_one({"_id": ObjectId(listing_id)}, {
+            "$push": {
+                "listing_media": {media_name: data}
+            }
+        })
 
     @safe_db_operation
     async def update_listing_by_id(self, listing_id: str, **kwargs):
@@ -635,7 +623,7 @@ class DBStorage:
 
         from services.s3_uploader import uploader
 
-        listing = await self.__listings.find_one({"_id": ObjectId(listing_id)}, {"verification_media": 0})
+        listing = await self.__listings.find_one({"_id": ObjectId(listing_id)})
         if listing:
             for media in listing["listing_media"]:
                 for key, value in media.items():

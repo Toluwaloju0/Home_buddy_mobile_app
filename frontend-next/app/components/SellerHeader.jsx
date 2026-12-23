@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation'; // Added usePathname
 import { API_BASE_URL, authFetch } from '../../lib/api';
 import UserAvatar from './UserAvatar';
-import SellerVerificationGateModal from './SellerVerificationGateModal';
 
 const sellerMenuItems = [
   { label: 'Land', href: '/seller/listings/new/land' },
@@ -36,8 +35,6 @@ export default function SellerHeader({
   const [loadedUser, setLoadedUser] = useState(null);
   const [loadingOwnUser, setLoadingOwnUser] = useState(providedUser === undefined);
   const [sellerAccessStatus, setSellerAccessStatus] = useState('loading');
-  const [verificationGateOpen, setVerificationGateOpen] = useState(false);
-  const [notifyStatus, setNotifyStatus] = useState(null);
 
   // 1. Close menus when the URL changes (User clicked a link)
   useEffect(() => {
@@ -100,10 +97,8 @@ export default function SellerHeader({
       const data = await response?.json().catch(() => null);
 
       if (response?.status === 200 && data?.status === true && data?.payload) {
-        const isVerified = data.payload.is_verified === true || String(data.payload.is_verified).toLowerCase() === 'true';
-        const nextStatus = isVerified ? 'verified' : 'unverified';
-        setSellerAccessStatus(nextStatus);
-        return nextStatus;
+        setSellerAccessStatus('available');
+        return 'available';
       }
 
       setSellerAccessStatus('missing');
@@ -153,31 +148,12 @@ export default function SellerHeader({
 
     const resolvedStatus = sellerAccessStatus === 'loading' ? await loadSellerAccessStatus() : sellerAccessStatus;
 
-    if (resolvedStatus === 'verified') {
-      router.push(href);
-      return;
-    }
-
     if (resolvedStatus === 'missing') {
       router.push(sellerInfoRedirectPath);
       return;
     }
 
-    setNotifyStatus(null);
-    setVerificationGateOpen(true);
-  };
-
-  const handleNotifyAdmin = () => {
-    setNotifyStatus({
-      type: 'success',
-      text: 'Opening an email to support so admin can review the delay.',
-    });
-
-    if (typeof window !== 'undefined') {
-      const subject = encodeURIComponent('Seller verification approval delay');
-      const body = encodeURIComponent('Hello Admin,\n\nPlease review my pending seller verification details. I would like to proceed with listing a property or service.\n\nThank you.');
-      window.location.href = `mailto:support@homebuddy.ng?subject=${subject}&body=${body}`;
-    }
+    router.push(href);
   };
 
   return (
@@ -285,12 +261,6 @@ export default function SellerHeader({
           ))}
         </div>
       )}
-      <SellerVerificationGateModal
-        open={verificationGateOpen}
-        onClose={() => setVerificationGateOpen(false)}
-        onNotifyAdmin={handleNotifyAdmin}
-        notifyStatus={notifyStatus}
-      />
     </header>
   );
 }

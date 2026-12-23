@@ -191,35 +191,23 @@ class S3Uploader:
             print(e)
             return None
 
-    def upload_seller_verification(self, user_id, id_front, id_back):
-        """ a method to upload seller verification images for admin review
-        Args:
-            id_front: the front of the id
-            id_back: the back of the id
-        """
-
-        storage = DBStorage()
-
-        front_key = f"verify/{user_id}/id_front.{id_front.filename.split('.')[-1]}"
-        back_key = f"verify/{user_id}/id_back.{id_back.filename.split('.')[-1]}"
-
-        # upload the file to the s3 bucket
-        try:
-            client = boto3.client(
-                "s3", region_name=self.aws_region,
-                aws_access_key_id=self.access_key,
-                aws_secret_access_key=self.secret_key
-            )
-            client.upload_fileobj(id_front.file, self.bucket_name, front_key)
-            client.upload_fileobj(id_back.file, self.bucket_name, back_key)
-
-            # ensure the images are not ai generated images
-
-            asyncio.run(storage.update_seller_by_user_id(user_id, {"id_front_key": front_key, "id_back_key": back_key}))
-
-        except Exception as e:
-            print(e)
-            logger.error(e)
+    # Seller verification uploads are disabled and retained for future use.
+    # def upload_seller_verification(self, user_id, id_front, id_back):
+    #     storage = DBStorage()
+    #     front_key = f"verify/{user_id}/id_front.{id_front.filename.split('.')[-1]}"
+    #     back_key = f"verify/{user_id}/id_back.{id_back.filename.split('.')[-1]}"
+    #     try:
+    #         client = boto3.client(
+    #             "s3", region_name=self.aws_region,
+    #             aws_access_key_id=self.access_key,
+    #             aws_secret_access_key=self.secret_key
+    #         )
+    #         client.upload_fileobj(id_front.file, self.bucket_name, front_key)
+    #         client.upload_fileobj(id_back.file, self.bucket_name, back_key)
+    #         asyncio.run(storage.update_seller_by_user_id(user_id, {"id_front_key": front_key, "id_back_key": back_key}))
+    #     except Exception as e:
+    #         print(e)
+    #         logger.error(e)
 
 # Default instance for convenience in call sites
 uploader = S3Uploader()

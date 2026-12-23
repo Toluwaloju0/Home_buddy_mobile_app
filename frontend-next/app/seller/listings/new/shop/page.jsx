@@ -17,7 +17,6 @@ const steps = [
   { key: 'basics', label: 'Basics' },
   { key: 'location', label: 'Location' },
   { key: 'media', label: 'Shop Media' },
-  { key: 'documents', label: 'Documents' },
 ];
 
 const stateOptions = nigeriaStates.map((state) => ({
@@ -65,12 +64,6 @@ const mediaFields = [
   },
 ];
 
-const documentFields = [
-  { key: 'proof_of_ownership', label: 'Proof of ownership', required: true },
-  { key: 'tax_clearance_certificate', label: 'Tax clearance certificate', required: false },
-  { key: 'occupancy_permit', label: 'Occupancy permit', required: false },
-  { key: 'structural_integrity_report', label: 'Structural integrity report', required: false },
-];
 
 function openDraftDb() {
   return new Promise((resolve, reject) => {
@@ -212,7 +205,7 @@ export default function ShopListingPage() {
         }
 
         const restoredFiles = {};
-        const allFileKeys = [...mediaFields, ...documentFields].map((field) => field.key);
+        const allFileKeys = mediaFields.map((field) => field.key);
         for (const key of allFileKeys) {
           const storedFile = await getDraftFile(key).catch(() => null);
           if (storedFile) restoredFiles[key] = fileToItem(storedFile);
@@ -313,29 +306,22 @@ export default function ShopListingPage() {
   const updateFile = async (field, file) => {
     if (!file) return;
 
-    const isDocument = documentFields.some((item) => item.key === field);
     const isVideo = field === 'exterior_video';
-    const allowedDocument = file.type?.startsWith('image/') || file.type === 'application/pdf';
     const allowedImage = file.type?.startsWith('image/');
     const allowedVideo = file.type === 'video/mp4' || file.type === 'video/webm' || file.type?.startsWith('video/');
 
-    if (isDocument && !allowedDocument) {
-      setFeedback({ type: 'error', text: 'Documents must be an image or PDF file.' });
-      return;
-    }
-
-    if (!isDocument && isVideo && !allowedVideo) {
+    if (isVideo && !allowedVideo) {
       setFeedback({ type: 'error', text: 'The shop video must be MP4 or WEBM.' });
       return;
     }
 
-    if (!isDocument && !isVideo && !allowedImage) {
+    if (!isVideo && !allowedImage) {
       setFeedback({ type: 'error', text: 'Shop images must be image files.' });
       return;
     }
 
     if (!isVideo && file.size > MAX_IMAGE_BYTES) {
-      setFeedback({ type: 'error', text: 'Images and documents must not exceed 5MB.' });
+      setFeedback({ type: 'error', text: 'Images must not exceed 5MB.' });
       return;
     }
 
@@ -407,10 +393,6 @@ export default function ShopListingPage() {
       }
     }
 
-    if (stepIndex === 3 && !files.proof_of_ownership?.file) {
-      return 'Proof of ownership is required.';
-    }
-
     return null;
   };
 
@@ -460,7 +442,7 @@ export default function ShopListingPage() {
       payload.append('for_sell', form.for_sell === 'yes' ? 'true' : 'false');
       payload.append('size_square_meters', form.size_square_meters.trim());
 
-      [...mediaFields, ...documentFields].forEach((field) => {
+      mediaFields.forEach((field) => {
         const file = files[field.key]?.file;
         if (file) payload.append(field.key, file);
       });
@@ -679,20 +661,6 @@ export default function ShopListingPage() {
             </>
           ) : null}
 
-          {activeStepKey === 'documents' ? (
-            <>
-              <div className="settings-section-title">
-                <h2>Ownership documents</h2>
-                <span>Proof of ownership is required. Other supporting files can strengthen the claim.</span>
-              </div>
-              <div className="shop-media-rule">
-                Media uploaded here for ownership verification will only be seen by admins for verification purposes.
-              </div>
-              <div className="document-grid shop-upload-grid">
-                {documentFields.map(renderFileCard)}
-              </div>
-            </>
-          ) : null}
         </section>
 
         {feedback ? (
