@@ -1,26 +1,37 @@
 'use client';
 
-import Script from 'next/script';
+import { useEffect } from 'react';
 
 export default function TawkChat({ tawkUri }) {
-  if (!tawkUri) {
-    return null;
-  }
+  useEffect(() => {
+    if (!tawkUri) return undefined;
 
-  return (
-    <Script id="tawk-to" strategy="afterInteractive">
-      {`
-        var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
-        (function(){
-          var s1=document.createElement("script"),
-              s0=document.getElementsByTagName("script")[0];
-          s1.async=true;
-          s1.src=${JSON.stringify(tawkUri)};
-          s1.charset='UTF-8';
-          s1.setAttribute('crossorigin','*');
-          s0.parentNode.insertBefore(s1,s0);
-        })();
-      `}
-    </Script>
-  );
+    window.Tawk_API = window.Tawk_API || {};
+    window.Tawk_LoadStart = new Date();
+
+    const scriptId = 'tawk-to';
+    let script = document.getElementById(scriptId);
+
+    if (!script) {
+      script = document.createElement('script');
+      script.id = scriptId;
+      script.async = true;
+      script.src = tawkUri;
+      script.charset = 'UTF-8';
+      script.setAttribute('crossorigin', '*');
+      document.head.appendChild(script);
+    }
+
+    if (window.Tawk_API?.showWidget) {
+      window.Tawk_API.showWidget();
+    }
+
+    return () => {
+      if (window.Tawk_API?.hideWidget) {
+        window.Tawk_API.hideWidget();
+      }
+    };
+  }, [tawkUri]);
+
+  return null;
 }

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { API_BASE_URL, authFetch, redirectToLogin } from '../../lib/api';
 import SellerHeader from '../components/SellerHeader';
+import TawkChat from '@/components/TawkChat';
 
 const reasons = [
   { key: 'verified', label: 'Verified listings', icon: '/icons/verified.svg' },
@@ -141,6 +142,7 @@ export default function SellerPage() {
 
   return (
     <main className="page-shell seller-page-shell">
+      <TawkChat tawkUri={process.env.NEXT_PUBLIC_TAWK_URI} />
       <SellerHeader user={user} loadingUser={loadingUser} />
 
       {!loadingSellerProfile && !hasSellerProfile && (

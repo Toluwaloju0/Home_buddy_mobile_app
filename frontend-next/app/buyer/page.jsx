@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { API_BASE_URL, authFetch, redirectToLogin } from '../../lib/api';
 import BuyerHeader from '../components/BuyerHeader';
+import TawkChat from '@/components/TawkChat';
 
 const propertyFilters = [
   { key: 'all', label: 'All types' },
@@ -335,6 +336,7 @@ export default function BuyerPage() {
 
   return (
     <main className="dashboard-page buyer-dashboard-page">
+      <TawkChat tawkUri={process.env.NEXT_PUBLIC_TAWK_URI} />
       <BuyerHeader user={user} loadingUser={loadingUser} tagline="Buyer dashboard" />
 
       {!loadingBuyerProfile && !hasBuyerProfile && (

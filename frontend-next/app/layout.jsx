@@ -1,5 +1,4 @@
 import './globals.css';
-import TawkChat from '@/components/TawkChat';
 
 export const metadata = {
   title: 'Home Buddy Connect Limited',
@@ -11,8 +10,6 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
-  const tawkUri = process.env.TAWK_URI;
-
   return (
     <html lang="en">
       <head>
@@ -20,7 +17,6 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         {children}
-        <TawkChat tawkUri={tawkUri} />
       </body>
     </html>
   );

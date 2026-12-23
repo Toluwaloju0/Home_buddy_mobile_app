@@ -49,10 +49,12 @@ import SearchPopout from './components/SearchPopout';
 import RentBrowseButton from './components/RentBrowseButton';
 import FeaturedProperties from './components/FeaturedProperties';
 import LandingHeader from './components/LandingHeader';
+import TawkChat from '@/components/TawkChat';
 
 export default function HomePage() {
   return (
     <main className="page-shell">
+      <TawkChat tawkUri={process.env.TAWK_URI || process.env.NEXT_PUBLIC_TAWK_URI} />
       <LandingHeader />
 
       <section className="hero">
