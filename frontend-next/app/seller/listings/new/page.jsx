@@ -9,7 +9,7 @@ const listingTypeCards = [
   {
     key: 'shop',
     title: 'Shop',
-    description: 'List a commercial shop with location, media, and ownership documents.',
+    description: 'List a commercial shop with location and media.',
     href: '/seller/listings/new/shop',
   },
   {

@@ -25,7 +25,6 @@ class ShopListingSchema(BaseModel):
     description: str | None = None
     size_square_meters: str | None = None
     listing_media: List[Dict[str, str | Dict]] = []
-    verification_media: List[Dict[str, str | Dict]] = []
     status: str = "pending_approval"
     is_negotiable: bool = True
     for_sell: bool = True
@@ -46,7 +45,6 @@ class LandListingSchema(BaseModel):
     description: str | None = None
     size_square_meters: str | None = None
     listing_media: List[Dict[str, str | Dict]] = []
-    verification_media: List[Dict[str, str | Dict]] = []
     status: str = "pending_approval"
     is_negotiable: bool = True
     for_sell: bool = True
@@ -71,7 +69,6 @@ class ApartmentListingSchema(BaseModel):
     size_square_meters: int | None = None
     other_amenities: List[str]
     listing_media: List[Dict[str, str] | Dict] = [] # Contains grouped media with metadata
-    verification_media: List[Dict[str, str] | Dict] = []
     status: str = "pending_approval"
     is_negotiable: bool = True
     for_sell: bool = True

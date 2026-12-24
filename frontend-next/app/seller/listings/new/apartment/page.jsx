@@ -17,7 +17,6 @@ const steps = [
   { key: 'basics', label: 'Basics' },
   { key: 'location', label: 'Location' },
   { key: 'media', label: 'Media' },
-  { key: 'documents', label: 'Documents' },
 ];
 
 const apartmentTypes = [
@@ -60,12 +59,6 @@ const singleMediaFields = [
   { key: 'gym_image', label: 'Gym image', amenity: 'gym' },
 ];
 
-const documentFields = [
-  { key: 'proof_of_ownership', label: 'Proof of ownership', required: true },
-  { key: 'tax_clearance_certificate', label: 'Tax clearance certificate' },
-  { key: 'approved_building_plan', label: 'Approved building plan' },
-  { key: 'occupancy_permit', label: 'Occupancy permit' },
-];
 
 function openDraftDb() {
   return new Promise((resolve, reject) => {
@@ -163,7 +156,6 @@ export default function ApartmentListingPage() {
   const [loadingUser, setLoadingUser] = useState(true);
   const [form, setForm] = useState(initialForm);
   const [files, setFiles] = useState({});
-  const [estateDueKeys, setEstateDueKeys] = useState(['estate_dues_receipt_0']);
   const [fileNames, setFileNames] = useState({});
   const [activeStep, setActiveStep] = useState(0);
   const [feedback, setFeedback] = useState(null);
@@ -210,7 +202,6 @@ export default function ApartmentListingPage() {
           setForm({ ...initialForm, ...(parsedDraft.form || {}) });
           setActiveStep(Number.isInteger(parsedDraft.activeStep) ? parsedDraft.activeStep : 0);
           setFileNames(parsedDraft.fileNames || {});
-          setEstateDueKeys(parsedDraft.estateDueKeys?.length ? parsedDraft.estateDueKeys : ['estate_dues_receipt_0']);
         }
 
         const draft = savedDraft ? JSON.parse(savedDraft) : {};
@@ -218,9 +209,7 @@ export default function ApartmentListingPage() {
         const bathroomKeys = makeIndexedKeys('bathroom_images', draft.form?.number_of_bathrooms || initialForm.number_of_bathrooms);
         const allKeys = [
           ...singleMediaFields.map((field) => field.key),
-          ...documentFields.map((field) => field.key),
           'home_video',
-          ...(draft.estateDueKeys?.length ? draft.estateDueKeys : ['estate_dues_receipt_0']),
           ...bedroomKeys,
           ...bathroomKeys,
         ];
@@ -270,14 +259,13 @@ export default function ApartmentListingPage() {
         form,
         activeStep,
         fileNames,
-        estateDueKeys,
         savedAt: new Date().toISOString(),
       }));
       setDraftStatus('Draft saved');
     }, 900);
 
     return () => window.clearTimeout(timer);
-  }, [form, activeStep, fileNames, estateDueKeys]);
+  }, [form, activeStep, fileNames]);
 
   const activeStepKey = steps[activeStep]?.key || steps[0].key;
   const bedrooms = Number(form.number_of_bedrooms) || 0;
@@ -335,28 +323,21 @@ export default function ApartmentListingPage() {
     if (!file) return;
 
     const isVideo = options.type === 'video';
-    const isDocument = options.type === 'document';
     const allowedImage = file.type?.startsWith('image/');
     const allowedVideo = file.type === 'video/mp4' || file.type === 'video/webm' || file.type?.startsWith('video/');
-    const allowedDocument = file.type?.startsWith('image/') || file.type === 'application/pdf';
 
     if (isVideo && !allowedVideo) {
       setFeedback({ type: 'error', text: 'Apartment video must be MP4 or WEBM.' });
       return;
     }
 
-    if (isDocument && !allowedDocument) {
-      setFeedback({ type: 'error', text: 'Documents must be image or PDF files.' });
-      return;
-    }
-
-    if (!isVideo && !isDocument && !allowedImage) {
+    if (!isVideo && !allowedImage) {
       setFeedback({ type: 'error', text: 'Apartment media images must be image files.' });
       return;
     }
 
     if (!isVideo && file.size > MAX_IMAGE_BYTES) {
-      setFeedback({ type: 'error', text: 'Images and documents must not exceed 5MB.' });
+      setFeedback({ type: 'error', text: 'Images must not exceed 5MB.' });
       return;
     }
 
@@ -395,19 +376,6 @@ export default function ApartmentListingPage() {
       return next;
     });
     await deleteDraftFile(fieldKey).catch(() => null);
-  };
-
-  const addEstateDueReceipt = () => {
-    setEstateDueKeys((current) => [...current, `estate_dues_receipt_${Date.now()}`]);
-  };
-
-  const removeEstateDueReceipt = async (key) => {
-    if (estateDueKeys.length === 1) {
-      await removeFile(key);
-      return;
-    }
-    setEstateDueKeys((current) => current.filter((item) => item !== key));
-    await removeFile(key);
   };
 
   const validateStep = (stepIndex = activeStep) => {
@@ -449,10 +417,6 @@ export default function ApartmentListingPage() {
       if (providedBathroomImages > 0 && providedBathroomImages !== bathrooms) {
         return 'If bathroom images are provided, upload one image for each bathroom.';
       }
-    }
-
-    if (stepIndex === 3 && !files.proof_of_ownership?.file) {
-      return 'Proof of ownership is required.';
     }
 
     return null;
@@ -536,14 +500,6 @@ export default function ApartmentListingPage() {
         const file = files[`bathroom_images_${index}`]?.file;
         if (file) payload.append('bathroom_images', file);
       }
-      documentFields.forEach((field) => {
-        const file = files[field.key]?.file;
-        if (file) payload.append(field.key, file);
-      });
-      estateDueKeys.forEach((key) => {
-        const file = files[key]?.file;
-        if (file) payload.append('estate_dues_receipt', file);
-      });
 
       const response = await authFetch(`${API_BASE_URL}/seller/listings/apartment/submit`, {
         method: 'POST',
@@ -797,45 +753,6 @@ export default function ApartmentListingPage() {
             </>
           ) : null}
 
-          {activeStepKey === 'documents' ? (
-            <>
-              <div className="settings-section-title">
-                <h2>Verification documents</h2>
-                <span>Proof of ownership is required. Other documents are optional.</span>
-              </div>
-              <div className="shop-media-rule">
-                Media uploaded here for ownership verification will only be seen by admins for verification purposes.
-              </div>
-              <div className="document-grid shop-upload-grid">
-                {documentFields.map((field) => renderFileCard(field.key, field.label, {
-                  required: field.required,
-                  type: 'document',
-                  accept: 'image/jpeg,image/png,image/jpg,image/webp,application/pdf',
-                }))}
-              </div>
-              <div className="shop-media-rule">
-                Estate dues receipt can include multiple files.
-              </div>
-              <div className="document-grid shop-upload-grid">
-                {estateDueKeys.map((key, index) => (
-                  <div key={key} className="shop-upload-card">
-                    {renderFileCard(key, `Estate dues receipt ${index + 1}`, {
-                      type: 'document',
-                      accept: 'image/jpeg,image/png,image/jpg,image/webp,application/pdf',
-                    })}
-                    <button type="button" className="btn-secondary" onClick={() => removeEstateDueReceipt(key)}>
-                      Remove receipt
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <div className="form-actions listing-form-actions">
-                <button type="button" className="btn-secondary" onClick={addEstateDueReceipt}>
-                  + Add estate dues receipt
-                </button>
-              </div>
-            </>
-          ) : null}
         </section>
 
         {feedback ? (

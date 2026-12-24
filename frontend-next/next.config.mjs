@@ -2,6 +2,9 @@
 import path from 'path';
 
 const nextConfig = {
+	env: {
+		TAWK_URI: process.env.TAWK_URI,
+	},
 	eslint: {
 		ignoreDuringBuilds: true,
 	},

@@ -97,19 +97,9 @@ async def create_seller_profile(
         content = api_response(False, "This endpoint is for sellers only")
         return JSONResponse(content.to_dict(), 400)
 
-    if not seller.id_type:
-        content = api_response(False, "The means of identification must be provided")
-        return JSONResponse(content.to_dict(), 400)
-    if not seller.id_type.lower() in ["nin", "voters card", "drivers license"]:
-        content = api_response(False, "Incorrect identification type")
-        return JSONResponse(content.to_dict(), 400)
-    if seller.id_type.lower() in ["nin", "voters_card"] and not seller.id_number:
-        content = api_response(False, "The number of the provided identification type must be provided")
-        return JSONResponse(content.to_dict(), 400)
     # create the seller dictionary and upload it to the database
     seller_dict = seller.model_dump()
     seller_dict["user_id"] = ObjectId(user_response.payload.get("_id"))
-    seller_dict["is_verified"] = False
 
     save_profile_response = await storage.save_seller_profile(seller_dict)
     if not save_profile_response.status:
@@ -149,43 +139,35 @@ async def update_my_seller_profile(
     content = api_response(True, "Update complete successfully")
     return JSONResponse(content.to_dict())
 
-@seller.post("/verify")
-async def verify_seller(
-    background_tasks: BackgroundTasks,
-    id_front: UploadFile,
-    id_back: UploadFile,
-    user_response = Depends(get_user_from_token),
-    storage: DBStorage = Depends(get_db),
-):
-    """ a endpoint for sellers to submit a verification request using their provided id card front and back
-    Args:
-        id_front: the front of the id card
-        id_back: the back of the id card
-    """
-
-    if not user_response.status:
-        content = api_response(False, "The 401 token provided is not valid")
-        return JSONResponse(content.to_dict(), 205)
-    if not user_response.payload:
-        content = api_response(False, "The access token is expired, refresh and try again")
-        return JSONResponse(content.to_dict(), 205)
-    if user_response.payload.get("role", "") not in ["seller", "both"]:
-        content = api_response(False, "This endpoint is for sellers only")
-        return JSONResponse(content.to_dict(), 400)
-
-    if not id_front.filename.endswith((".jpeg", ".png", ".jpg")) or not id_back.filename.endswith((".jpeg", ".png", ".jpg")):
-        content = api_response(False, "Provide images of the id card back and front")
-        return JSONResponse(content.to_dict(), 400)
-    if id_front.size > 2 * (1024 ** 2) or id_back.size > 2 * (1024 ** 2):
-        content = api_response(False, "The size of the images must be lower than 2 MB")
-        return JSONResponse(content.to_dict(), 400)
-    
-    # set background tasks to upload the images and save the key to the database
-    background_tasks.add_task(uploader.upload_seller_verification, user_response.payload.get("_id"), id_front, id_back)
-    await storage.update_seller_by_user_id(user_response.payload.get("_id"), {"is_verified": "pending"})
-
-    content = api_response(True, "the update has been queued, awaiting admin approval")
-    return JSONResponse(content.to_dict())
+# Seller verification is disabled for now and retained for future use.
+# @seller.post("/verify")
+# async def verify_seller(
+#     background_tasks: BackgroundTasks,
+#     id_front: UploadFile,
+#     id_back: UploadFile,
+#     user_response=Depends(get_user_from_token),
+#     storage: DBStorage = Depends(get_db),
+# ):
+#     """Submit seller ID images and mark the seller as pending verification."""
+#     if not user_response.status:
+#         content = api_response(False, "The 401 token provided is not valid")
+#         return JSONResponse(content.to_dict(), 205)
+#     if not user_response.payload:
+#         content = api_response(False, "The access token is expired, refresh and try again")
+#         return JSONResponse(content.to_dict(), 205)
+#     if user_response.payload.get("role", "") not in ["seller", "both"]:
+#         content = api_response(False, "This endpoint is for sellers only")
+#         return JSONResponse(content.to_dict(), 400)
+#     if not id_front.filename.endswith((".jpeg", ".png", ".jpg")) or not id_back.filename.endswith((".jpeg", ".png", ".jpg")):
+#         content = api_response(False, "Provide images of the id card back and front")
+#         return JSONResponse(content.to_dict(), 400)
+#     if id_front.size > 2 * (1024 ** 2) or id_back.size > 2 * (1024 ** 2):
+#         content = api_response(False, "The size of the images must be lower than 2 MB")
+#         return JSONResponse(content.to_dict(), 400)
+#     background_tasks.add_task(uploader.upload_seller_verification, user_response.payload.get("_id"), id_front, id_back)
+#     await storage.update_seller_by_user_id(user_response.payload.get("_id"), {"is_verified": "pending"})
+#     content = api_response(True, "the update has been queued, awaiting admin approval")
+#     return JSONResponse(content.to_dict())
 
 @seller.get("/dashboard/stats")
 async def get_seller_dashboard_stats(
@@ -289,11 +271,6 @@ async def submit_apartment_listing(
     garden_image: UploadFile | None = File(None),
     gym_image: UploadFile | None = File(None),
     home_video: UploadFile | None = File(None),
-    proof_of_ownership: UploadFile = File(...),
-    tax_clearance_certificate: UploadFile | None = File(None),
-    approved_building_plan: UploadFile | None = File(None),
-    estate_dues_receipt: list[UploadFile] = File([]),
-    occupancy_permit: UploadFile | None = File(None),
     user_response=Depends(get_user_from_token),
     storage: DBStorage = Depends(get_db)
 ):
@@ -325,12 +302,6 @@ async def submit_apartment_listing(
         garden_image: an image of the garden if there is a garden in the apartment
         gym_image: an image of the gym if there is one present in the apartment
         house_video: a video showing the house in details with a size limit of 50 mb
-        proof_of_ownership: proof that the user is the owner of the house
-        tax_clearance_certificate: a proof that the apartment owner pays all the needed taxes
-        approved_building_plan: a plan showing the government approved blueprint of the house
-        structural_integrity_plan: a proof that the house structure is up to standard
-        estate_dues_receipt: a list of images showing that all utilities are well paid for and are up to date
-        occupancy_permit: a proof that occupants can stay in the apartment
         user_response: authenticated user making the listing
     """
 
@@ -464,49 +435,6 @@ async def submit_apartment_listing(
         content = api_response(False, "Provide the needed media for your property to be successfully listed")
         return JSONResponse(content.to_dict(), 400)
 
-    # check the provided means of listing provided if they are in the correct format and right size
-    if not proof_of_ownership:
-        content = api_response(False, "The proof of shop ownership must be provided")
-        return JSONResponse(content.to_dict(), 400)
-    if not proof_of_ownership.filename.endswith((".jpeg", ".jpg", ".png", ".webp", ".pdf")):
-        content = api_response(False, "The provided proof of ownership is not in the correct format")
-        return JSONResponse(content.to_dict(), 400)
-    if proof_of_ownership.size > 5 * (1024 ** 2):
-        content = api_response(False, "The proof of ownership size is too large")
-        return JSONResponse(content.to_dict(), 400)
-
-    if tax_clearance_certificate:
-        if not tax_clearance_certificate.filename.endswith((".jpeg", ".jpg", ".png", ".webp", ".pdf")):
-            content = api_response(False, "The provided tax certificate is not in the right format")
-            return JSONResponse(content.to_dict(), 400)
-        if tax_clearance_certificate.size > 5 * (1024 ** 2):
-            content = api_response(False, "The provided tax cetificate file exceeds the required size")
-    
-    if approved_building_plan:
-        if not approved_building_plan.filename.endswith((".jpeg", ".jpg", ".png", ".webp", ".pdf")):
-            content = api_response(False, "The provided building plan is not in the right format")
-            return JSONResponse(content.to_dict(), 400)
-        if approved_building_plan.size > 5 * (1024 ** 2):
-            content = api_response(False, "The provided building plan file exceeds the required size")
-            return JSONResponse(content.to_dict(), 400)
-
-    if occupancy_permit:
-        if not occupancy_permit.filename.endswith((".jpeg", ".jpg", ".png", ".webp", ".pdf")):
-            content = api_response(False, "The provided occupancy permit is not in the right format")
-            return JSONResponse(content.to_dict(), 400)
-        if occupancy_permit.size > 5 * (1024 ** 2):
-            content = api_response(False, "The provided occupancy permit file exceeds the required size")
-            return JSONResponse(content.to_dict(), 400)
-
-    # check if the estate dues receipt are provided and are in the right format
-    if estate_dues_receipt:
-        for file in estate_dues_receipt:
-            if not file.filename.endswith((".jpeg", ".png", ".jpg", ".webp", ".pdf")):
-                content = api_response(False, "All files provided for the apartment dues must be in either JPEG, PNG, PDF or WEBP format")
-                return  JSONResponse(content.to_dict())
-            if file.size > 5 * (1024 ** 2):
-                content = api_response(False, "The provided files for the apartment dues must be less than 5MB")
-                return JSONResponse(content.to_dict())
 
     # all checks completed.....
     # Create a initial listing template to reserve a listng id document
@@ -531,29 +459,16 @@ async def submit_apartment_listing(
         "gym": gym_image,
         "garden":garden_image
     }
-    bathroom_dict, bedroom_dict, estate_dues_dict = {}, {}, {}
+    bathroom_dict, bedroom_dict = {}, {}
     for a in range(len(bathroom_images)):
         bathroom_dict[f"bathroom_{a + 1}"] = bathroom_images[a]
     for a in range(len(bedroom_images)):
         bedroom_dict[f"bedroom_{a + 1}"] = bedroom_images[a]
-    for a in range(len(estate_dues_receipt)):
-        estate_dues_dict[f"estate_dues_{a + 1}"] = estate_dues_receipt[a]
     apartment_media.update(bathroom_dict)
     apartment_media.update(bedroom_dict)
 
-    ownership_media = {
-        "proof_of_ownership": proof_of_ownership,
-        "tax_clearance_certificate": tax_clearance_certificate,
-        "approved_building_plan": approved_building_plan,
-        "occupancy_permit": occupancy_permit
-    }
-    ownership_media.update(estate_dues_dict)
-
     # upload the provided image to the bucket for save keeping
     for key, value in apartment_media.items():
-        if not value: continue
-        background_task.add_task(uploader.upload_listing_media, listing_id, key, value)
-    for key, value in ownership_media.items():
         if not value: continue
         background_task.add_task(uploader.upload_listing_media, listing_id, key, value)
 
@@ -580,11 +495,6 @@ async def submit_shop_listing(
     exterior_image: UploadFile | None = File(None),
     interior_image: UploadFile | None = File(None),
     exterior_video: UploadFile | None = File(None),
-    # this marks the legitimacy of a shop listing
-    proof_of_ownership: UploadFile = File(...),
-    tax_clearance_certificate: UploadFile | None = File(None),
-    structural_integrity_report: UploadFile | None = File(None),
-    occupancy_permit: UploadFile | None = File(None),
     user_response=Depends(get_user_from_token),
     storage: DBStorage = Depends(get_db)
 ):
@@ -606,10 +516,6 @@ async def submit_shop_listing(
         exterior_image: a image of the exterior of the shop
         interior_image: a image of the interior of the shop
         exterior_video: a video showing the exterior and interior of a shop
-        proof_of_ownership: a proof of the seller ownership of the shop
-        tax_clearance_certificate: a image of pdf showing that there is no outstanding tax payment
-        structural_integrity_report: a image or pdf of the building reliability to stand and keep standing for a long time
-        occupancy_permit: a document showing that after selling my project funds to have it destroyed
         user_response: the authenticated user
     """
 
@@ -688,41 +594,6 @@ async def submit_shop_listing(
         content = api_response(False, "Provide the needed media for your property to be successfully listed")
         return JSONResponse(content.to_dict(), 400)
 
-    # check that the provided media for the listing verification are provided and in the correct format
-    if not proof_of_ownership:
-        content = api_response(False, "The proof of shop ownership must be provided")
-        return JSONResponse(content.to_dict(), 400)
-    if not proof_of_ownership.filename.endswith((".jpeg", ".jpg", ".png", ".webp", ".pdf")):
-        content = api_response(False, "The provided proof of ownership is not in the correct format")
-        return JSONResponse(content.to_dict(), 400)
-    if proof_of_ownership.size > 5 * (1024 ** 2):
-        content = api_response(False, "The proof of ownership size is too large")
-        return JSONResponse(content.to_dict(), 400)
-
-    if tax_clearance_certificate:
-        if not tax_clearance_certificate.filename.endswith((".jpeg", ".jpg", ".png", ".webp", ".pdf")):
-            content = api_response(False, "The provided tax clearance certificate is not in the correct format")
-            return JSONResponse(content.to_dict(), 400)
-        if tax_clearance_certificate.size > 5 * (1024 ** 2):
-            content = api_response(False, "The tax clearance certificate size is too large")
-            return JSONResponse(content.to_dict(), 400)
-    
-    if structural_integrity_report:
-        if not structural_integrity_report.filename.endswith((".jpeg", ".jpg", ".png", ".webp", ".pdf")):
-            content = api_response(False, "The provided structural integrity report is not in the correct format")
-            return JSONResponse(content.to_dict(), 400)
-        if structural_integrity_report.size > 5 * (1024 ** 2):
-            content = api_response(False, "The structural integrity report size is too large")
-            return JSONResponse(content.to_dict(), 400)
-
-    if occupancy_permit:
-        if not occupancy_permit.filename.endswith((".jpeg", ".jpg", ".png", ".webp", ".pdf")):
-            content = api_response(False, "The occupancy permit is not in the correct format")
-            return JSONResponse(content.to_dict(), 400)
-        if occupancy_permit.size > 5 * (1024 ** 2):
-            content = api_response(False, "The occupancy permit size is too large")
-            return JSONResponse(content.to_dict(), 400)
-
     # Create initial listing record to reserve a listing id document
     listing_document = ShopListingSchema(
         seller_id=seller_id, title=title, price=price, state=state, is_negotiable=is_negotiable, for_sell=for_sell,
@@ -743,18 +614,8 @@ async def submit_shop_listing(
         "shop_video": exterior_video
     }
 
-    ownership_media: Dict = {
-        "proof_of_ownership": proof_of_ownership,   # must be provided
-        "tax_clearance_certificate": tax_clearance_certificate if tax_clearance_certificate else None,
-        "structural_integrity_report": structural_integrity_report if structural_integrity_report else None,
-        "occupancy_permit": occupancy_permit if occupancy_permit else None
-    }
-
     # upload the provided image to the bucket for save keeping
     for key, value in shop_media.items():
-        if not value: continue
-        background_task.add_task(uploader.upload_listing_media, listing_id, key, value)
-    for key, value in ownership_media.items():
         if not value: continue
         background_task.add_task(uploader.upload_listing_media, listing_id, key, value)
 
@@ -778,7 +639,6 @@ async def submit_land_listing(
     # this defines the needed images for land verification
     land_image: UploadFile | None = File(None),
     land_video: UploadFile | None = File(None),
-    proof_of_ownership: UploadFile | None = File(None),
     user_response=Depends(get_user_from_token),
     storage: DBStorage = Depends(get_db)
 ):
@@ -798,7 +658,6 @@ async def submit_land_listing(
         size_square_meters: the size of the shop in square meters
         land_image: a image of the land
         land_video: a video showing the land
-        proof_of_ownership: a proof of the seller ownership of the shop
         user_response: the authenticated user
     """
 
@@ -874,17 +733,6 @@ async def submit_land_listing(
         content = api_response(False, "Provide the needed media for your property to be successfully listed")
         return JSONResponse(content.to_dict(), 400)
 
-    # check that the provided media for the listing verification are provided and in the correct format
-    if not proof_of_ownership:
-        content = api_response(False, "The proof of land ownership must be provided")
-        return JSONResponse(content.to_dict(), 400)
-    if not proof_of_ownership.filename.endswith((".jpeg", ".jpg", ".png", ".webp", ".pdf")):
-        content = api_response(False, "The provided proof of ownership is not in the correct format")
-        return JSONResponse(content.to_dict(), 400)
-    if proof_of_ownership.size > 5 * (1024 ** 2):
-        content = api_response(False, "The proof of ownership size is too large")
-        return JSONResponse(content.to_dict(), 400)
-
     # Create initial listing record to reserve a listing id document
     listing_document = LandListingSchema(
         seller_id=seller_id, title=title, price=price, state=state, is_negotiable=is_negotiable, LGA=l_g_a, street=street, for_sell=for_sell,
@@ -898,7 +746,7 @@ async def submit_land_listing(
     listing_id = str(listing_result.payload.get("listing_id"))
 
     # create a dictionary and set set the background tasks to upload images
-    land_media = {"proof_of_ownership": proof_of_ownership, "land_image": land_image, "land_video": land_video}
+    land_media = {"land_image": land_image, "land_video": land_video}
     for key, value in land_media.items():
         if not value: continue
         background_tasks.add_task(uploader.upload_listing_media, listing_id, key, value)

@@ -17,19 +17,12 @@ const initialFormState = {
 
 const initialSellerFormState = {
   aboutMe: '',
-  idType: '',
-  idNumber: '',
 };
 
 const initialSellerEditFormState = {
   aboutMe: '',
 };
 
-const sellerFieldLabels = {
-  about_me: 'About me',
-  id_type: 'ID type',
-  id_number: 'ID number',
-};
 
 const MAX_PROFILE_IMAGE_BYTES = 1024 * 1024; // 1 MB
 
@@ -191,11 +184,6 @@ function SellerInformationSection({
   feedback,
 }) {
   const hasBuyerAccess = (user?.role || '').toLowerCase() === 'both';
-  const readOnlySellerProfileFields = [
-    ['id_type', sellerProfile?.id_type],
-    ['id_number', sellerProfile?.id_number],
-  ];
-  const verificationStatus = String(sellerProfile?.is_verified ?? '').toLowerCase();
 
   return (
     <div role="tabpanel">
@@ -224,12 +212,6 @@ function SellerInformationSection({
                   required
                 />
               </label>
-              {readOnlySellerProfileFields.map(([key, value]) => (
-                <div className="seller-profile-detail" key={key}>
-                  <span>{sellerFieldLabels[key]}</span>
-                  <strong>{value || 'Not provided'}</strong>
-                </div>
-              ))}
               </div>
               {hasSellerProfileChanges && (
                 <div className="settings-actions seller-profile-create-actions">
@@ -239,26 +221,6 @@ function SellerInformationSection({
                 </div>
               )}
             </form>
-            {verificationStatus === 'false' && (
-              <div className="seller-verification-cta">
-                <div>
-                  <p className="settings-kicker">Seller verification</p>
-                  <h3>Verify your seller role</h3>
-                  <p>Upload the front and back of your identification document to unlock verified seller status.</p>
-                </div>
-                <Link className="primary-button" href="/seller/profile/verify">Verify seller role</Link>
-              </div>
-            )}
-            {verificationStatus === 'pending' && (
-              <div className="seller-verification-cta seller-verification-cta--pending">
-                <div>
-                  <p className="settings-kicker">Seller verification</p>
-                  <h3>Verification is pending</h3>
-                  <p>Your documents are being reviewed. We’ll update your seller status when the review is complete.</p>
-                </div>
-                <button type="button" className="primary-button" disabled>Review pending</button>
-              </div>
-            )}
           </>
         ) : (
           <form className="seller-profile-create-form" onSubmit={onCreateSellerProfile}>
@@ -267,7 +229,7 @@ function SellerInformationSection({
               <div>
                 <h3>Create your seller profile</h3>
                 <p>
-                  Add your verification information so your seller account is ready for review.
+                  Add a short description to complete your seller profile.
                 </p>
               </div>
             </div>
@@ -279,31 +241,6 @@ function SellerInformationSection({
                   value={sellerForm.aboutMe}
                   onChange={onSellerFieldChange('aboutMe')}
                   placeholder="Tell buyers a little about you"
-                  required
-                />
-              </label>
-              <label>
-                ID Type
-                <select
-                  className="form-input"
-                  value={sellerForm.idType}
-                  onChange={onSellerFieldChange('idType')}
-                  required
-                >
-                  <option value="">Select identification type</option>
-                  <option value="nin">NIN</option>
-                  <option value="voters card">Voters card</option>
-                  <option value="drivers license">Drivers license</option>
-                </select>
-              </label>
-              <label>
-                ID Number
-                <input
-                  className="form-input"
-                  type="text"
-                  value={sellerForm.idNumber}
-                  onChange={onSellerFieldChange('idNumber')}
-                  placeholder="Enter your ID number"
                   required
                 />
               </label>
@@ -654,8 +591,6 @@ export default function SellerProfileSettingsPage() {
 
     const payload = {
       about_me: sellerForm.aboutMe.trim(),
-      id_type: sellerForm.idType,
-      id_number: sellerForm.idNumber.trim(),
     };
 
     if (Object.values(payload).some((value) => !value)) {

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { API_BASE_URL } from '@/lib/api';
 import SafetyNoticeModal from '../components/SafetyNoticeModal';
+import TawkChat from '@/components/TawkChat';
 
 function SignupContent() {
   const router = useRouter();
@@ -188,6 +189,7 @@ function SignupContent() {
 
   return (
     <main className="login-page">
+      <TawkChat tawkUri={process.env.TAWK_URI} />
       <div className="login-card">
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
           <img src="/logo.png" alt="Home Buddy Connect Limited logo" style={{ height: 56 }} />
